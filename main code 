@@ -1,0 +1,283 @@
+
+/*
+=========================================================
+ PROJECT TITLE:
+ Rural Water Purification and Clarity Detection
+ Using Arduino, IR Sensor and Natural Multi-Layer Filter
+
+ PLATFORM       : Arduino UNO
+ PROGRAMMING    : Embedded C++ (Arduino)
+ SENSOR         : IR Transmitter and Receiver
+ OUTPUT         : Green LED, Red LED and Buzzer
+
+ PROJECT DESCRIPTION:
+ This project detects the clarity of water using an
+ infrared sensor. An IR transmitter sends light through
+ the water sample, while the receiver detects the
+ transmitted light.
+
+ If sufficient light is received, the water is classified
+ as CLEAR.
+
+ If insufficient light is received, the water is
+ classified as CLOUDY.
+
+ NOTE:
+ This system checks optical clarity only. It cannot
+ confirm that water is safe for drinking.
+=========================================================
+*/
+
+// ---------------- PIN CONFIGURATION ----------------
+
+const int IR_SENSOR = 2;
+
+const int GREEN_LED = 8;
+const int RED_LED = 9;
+const int BUZZER = 10;
+
+// ---------------- SYSTEM SETTINGS ----------------
+
+const int TOTAL_READINGS = 20;
+const int READING_DELAY = 50;
+
+// Percentage of readings that must indicate
+// sufficient light to classify water as clear.
+const int CLEAR_THRESHOLD = 70;
+
+// ---------------- GLOBAL VARIABLES ----------------
+
+int sensorValue = 0;
+
+int clearReadings = 0;
+int cloudyReadings = 0;
+
+float clearPercentage = 0.0;
+
+unsigned long totalSamples = 0;
+
+// ---------------- FUNCTION DECLARATIONS ----------------
+
+void initializeSystem();
+void readWaterSample();
+void calculateClarity();
+void displayResult();
+void clearIndicators();
+void showSystemInformation();
+
+// ---------------- SETUP FUNCTION ----------------
+
+void setup() {
+
+  pinMode(IR_SENSOR, INPUT);
+
+  pinMode(GREEN_LED, OUTPUT);
+  pinMode(RED_LED, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+
+  Serial.begin(9600);
+
+  initializeSystem();
+
+}
+
+// ---------------- MAIN LOOP ----------------
+
+void loop() {
+
+  clearReadings = 0;
+  cloudyReadings = 0;
+
+  Serial.println();
+  Serial.println("================================");
+  Serial.println("     WATER TEST STARTED");
+  Serial.println("================================");
+
+  readWaterSample();
+
+  calculateClarity();
+
+  displayResult();
+
+  totalSamples++;
+
+  Serial.println("--------------------------------");
+  Serial.print("Total Tests Completed: ");
+  Serial.println(totalSamples);
+
+  Serial.println("Next test in 3 seconds...");
+
+  delay(3000);
+
+}
+
+// ---------------- INITIALIZATION ----------------
+
+void initializeSystem() {
+
+  clearIndicators();
+
+  Serial.println();
+  Serial.println("********************************");
+  Serial.println(" RURAL WATER CLARITY SYSTEM");
+  Serial.println("********************************");
+
+  Serial.println("Arduino Initialized Successfully");
+
+  showSystemInformation();
+
+  delay(2000);
+
+}
+
+// ---------------- SENSOR READING ----------------
+
+void readWaterSample() {
+
+  Serial.println("Collecting Sensor Readings...");
+
+  for (int i = 0; i < TOTAL_READINGS; i++) {
+
+    sensorValue = digitalRead(IR_SENSOR);
+
+    Serial.print("Reading ");
+    Serial.print(i + 1);
+    Serial.print(" : ");
+
+    if (sensorValue == HIGH) {
+
+      clearReadings++;
+
+      Serial.println("Light Detected");
+
+    }
+
+    else {
+
+      cloudyReadings++;
+
+      Serial.println("Insufficient Light");
+
+    }
+
+    delay(READING_DELAY);
+
+  }
+
+}
+
+// ---------------- CLARITY CALCULATION ----------------
+
+void calculateClarity() {
+
+  clearPercentage =
+    (clearReadings * 100.0) / TOTAL_READINGS;
+
+  Serial.println();
+  Serial.println("SENSOR ANALYSIS");
+  Serial.println("-------------------------------");
+
+  Serial.print("Clear Readings: ");
+  Serial.println(clearReadings);
+
+  Serial.print("Cloudy Readings: ");
+  Serial.println(cloudyReadings);
+
+  Serial.print("Light Detection Percentage: ");
+
+  Serial.print(clearPercentage);
+
+  Serial.println("%");
+
+}
+
+// ---------------- DISPLAY RESULT ----------------
+
+void displayResult() {
+
+  if (clearPercentage >= CLEAR_THRESHOLD) {
+
+    Serial.println();
+    Serial.println("WATER STATUS: CLEAR");
+
+    Serial.println("Sufficient light detected.");
+
+    digitalWrite(GREEN_LED, HIGH);
+    digitalWrite(RED_LED, LOW);
+    digitalWrite(BUZZER, LOW);
+
+  }
+
+  else {
+
+    Serial.println();
+    Serial.println("WATER STATUS: CLOUDY");
+
+    Serial.println("Insufficient light detected.");
+
+    digitalWrite(GREEN_LED, LOW);
+    digitalWrite(RED_LED, HIGH);
+
+    // Alert indication
+    digitalWrite(BUZZER, HIGH);
+
+    delay(500);
+
+    digitalWrite(BUZZER, LOW);
+
+  }
+
+  Serial.println("-------------------------------");
+
+  Serial.println("TEST COMPLETED");
+
+}
+
+// ---------------- INDICATOR RESET ----------------
+
+void clearIndicators() {
+
+  digitalWrite(GREEN_LED, LOW);
+
+  digitalWrite(RED_LED, LOW);
+
+  digitalWrite(BUZZER, LOW);
+
+}
+
+// ---------------- SYSTEM INFORMATION ----------------
+
+void showSystemInformation() {
+
+  Serial.println();
+  Serial.println("SYSTEM CONFIGURATION");
+
+  Serial.print("IR Sensor Pin: ");
+
+  Serial.println(IR_SENSOR);
+
+  Serial.print("Green LED Pin: ");
+
+  Serial.println(GREEN_LED);
+
+  Serial.print("Red LED Pin: ");
+
+  Serial.println(RED_LED);
+
+  Serial.print("Buzzer Pin: ");
+
+  Serial.println(BUZZER);
+
+  Serial.print("Number of Readings: ");
+
+  Serial.println(TOTAL_READINGS);
+
+  Serial.print("Clarity Threshold: ");
+
+  Serial.print(CLEAR_THRESHOLD);
+
+  Serial.println("%");
+
+  Serial.println("-------------------------------");
+
+}
